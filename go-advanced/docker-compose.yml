@@ -1,0 +1,64 @@
+name: grpc-advanced
+
+services:
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: grpc_advanced
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      # Files here run once, in alphabetical order, on first init of an empty volume
+      - ./migrations:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d grpc_advanced"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  inventory-service:
+    build:
+      context: .
+      args:
+        SERVICE: inventory-service
+    environment:
+      DATABASE_URL: postgres://postgres:postgres@postgres:5432/grpc_advanced?sslmode=disable
+      CERT_DIR: /app/certs
+      GRPC_PORT: "50052"
+    ports:
+      - "50052:50052"
+    volumes:
+      - ./certs:/app/certs:ro
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: unless-stopped
+
+  order-service:
+    build:
+      context: .
+      args:
+        SERVICE: order-service
+    environment:
+      DATABASE_URL: postgres://postgres:postgres@postgres:5432/grpc_advanced?sslmode=disable
+      CERT_DIR: /app/certs
+      GRPC_PORT: "50051"
+      INVENTORY_ADDR: inventory-service:50052
+      INVENTORY_SERVER_NAME: inventory-service
+      JWT_SECRET: ${JWT_SECRET:-dev-secret-change-in-production}
+    ports:
+      - "50051:50051"
+    volumes:
+      - ./certs:/app/certs:ro
+    depends_on:
+      postgres:
+        condition: service_healthy
+      inventory-service:
+        condition: service_started
+    restart: unless-stopped
+
+volumes:
+  pgdata:

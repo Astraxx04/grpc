@@ -1,0 +1,88 @@
+syntax = "proto3";
+
+package inventory;
+
+option go_package = "github.com/Astraxx04/grpc/go-advanced/gen/inventory";
+
+import "google/protobuf/timestamp.proto";
+import "google/protobuf/field_mask.proto";
+
+// ---------- Messages ----------
+
+message Product {
+	string                    id             = 1;
+  	string                    name           = 2;
+	string                    description    = 3;
+	double                    price          = 4;
+	int32                     stock_quantity = 5;
+	string                    category       = 6;
+	google.protobuf.Timestamp created_at     = 7;
+	google.protobuf.Timestamp updated_at     = 8;
+}
+
+message GetProductRequest {
+  	string id = 1;
+}
+
+
+message ListProductsRequest {
+	int32 page_size = 1;
+	string page_token = 2;
+	string category = 3;
+}
+
+message ListProductsResponse {
+	repeated Product products = 1;
+	string next_page_token = 2;
+	int32 total_count = 3;
+}
+
+message UpdateStockRequest {
+	string product_id = 1;
+	int32 quantity_change = 2;
+	string reason = 3;
+	string idempotency_key = 4;
+}
+
+message UpdateStockResponse {
+	bool success = 1;
+	int32 new_quantity = 2;
+}
+
+message CheckStockRequest {
+	string product_id = 1;
+	int32 requested_quantity = 2;
+}
+
+message CheckStockResponse {
+	bool available = 1;
+	int32 current_stock = 2;
+}
+
+message StockEvent {
+	string product_id = 1;
+	string product_name = 2;
+	int32 old_quantity = 3;
+	int32 new_quantity = 4;
+	string reason = 5;
+	google.protobuf.Timestamp timestamp = 6;
+}
+
+message WatchStockRequest {
+	repeated string product_ids = 1;
+	int32 low_stock_threshold = 2;
+}
+
+
+// ---------- Service ----------
+
+service InventoryService {
+	// Unary RPCs
+	rpc GetProduct(GetProductRequest) returns (Product);
+	rpc ListProducts(ListProductsRequest) returns (ListProductsResponse);
+	rpc CheckStock(CheckStockRequest) returns (CheckStockResponse);
+	rpc UpdateStock(UpdateStockRequest) returns (UpdateStockResponse);
+
+	// Server streaming: watch for stock changes in real time
+	rpc WatchStock(WatchStockRequest) returns (stream StockEvent);
+}

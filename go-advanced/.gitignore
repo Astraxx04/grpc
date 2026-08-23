@@ -1,0 +1,29 @@
+# ---- Secrets: never commit these ----
+# Dev certificates and keys are generated locally by `make certs`.
+certs/*.key
+certs/*.crt
+certs/*.csr
+certs/*.srl
+
+# Local environment (holds JWT_SECRET and DB credentials)
+.env
+.env.*
+!.env.example
+
+# ---- Build output ----
+bin/
+dist/
+/service
+*.exe
+
+# ---- Go ----
+*.test
+*.out
+coverage.*
+vendor/
+
+# ---- Editors / OS ----
+.DS_Store
+.idea/
+.vscode/
+*.swp

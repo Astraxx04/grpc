@@ -1,0 +1,77 @@
+syntax = "proto3";
+
+package order;
+
+option go_package = "github.com/Astraxx04/grpc/go-advanced/gen/inventory";
+
+import "google/protobuf/timestamp.proto";
+
+
+// ---------- Messages ----------
+
+message OrderItem {
+    string product_id = 1;
+    int32 quantity = 2;
+    double unit_price = 3;
+}
+
+message Order {
+    string id = 1;
+    string customer_id = 2;
+    repeated OrderItem items = 3;
+    double total_amount = 4;
+    OrderStatus status = 5;
+    google.protobuf.Timestamp created_at = 6;
+    google.protobuf.Timestamp updated_at = 7;
+
+    enum OrderStatus {
+        PENDING = 0;
+        CONFIRMED = 1;
+        CANCELLED = 2;
+        SHIPPED = 3;
+    }
+}
+
+message CreateOrderRequest {
+    string customer_id = 1;
+    repeated OrderItem items = 2;
+}
+
+message CreateOrderResponse {
+    Order order = 1;
+}
+
+message GetOrderRequest {
+    string id = 1;
+}
+
+message ListOrdersRequest {
+    string customer_id = 1;
+    int32 page_size = 2;
+    string page_token = 3;
+}
+
+message ListOrdersResponse {
+    repeated Order orders = 1;
+    string next_page_token = 2;
+}
+
+message CancelOrderRequest {
+    string id = 1;
+    string reason = 2;
+}
+
+message CancelOrderResponse {
+    bool success = 1;
+    Order order = 2;
+}
+
+
+// ---------- Service ----------
+
+service OrderService {
+    rpc CreateOrder(CreateOrderRequest) returns (CreateOrderResponse);
+    rpc GetOrder(GetOrderRequest) returns (Order);
+    rpc ListOrders(ListOrdersRequest) returns (ListOrdersResponse);
+    rpc CancelOrder(CancelOrderRequest) returns (CancelOrderResponse);
+}
